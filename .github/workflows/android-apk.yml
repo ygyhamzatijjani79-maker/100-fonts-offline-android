@@ -24,6 +24,11 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Download bundled Unicode preview font
+        run: |
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 https://notofonts.github.io/math/fonts/NotoSansMath/full/ttf/NotoSansMath-Regular.ttf --output assets/fonts/NotoSansMath-Regular.ttf
+          test -s assets/fonts/NotoSansMath-Regular.ttf
       - name: Generate Android project
         run: flutter create --platforms=android --org com.yasir.fontstudio .
       - name: Get dependencies
