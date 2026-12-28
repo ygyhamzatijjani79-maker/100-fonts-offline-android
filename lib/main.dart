@@ -3,17 +3,33 @@ import 'package:flutter/services.dart';
 
 void main() => runApp(const FontStudioApp());
 
-const fontNames = <String>[
-'Arial Black','Arial','Arial Narrow','Arial Rounded MT Bold','Helvetica','Helvetica Neue','Roboto','Roboto Condensed','Roboto Slab','Open Sans','Lato','Montserrat','Poppins','Nunito','Raleway','Ubuntu','Inter','Segoe UI','Verdana','Tahoma','Impact','Anton','Bebas Neue','Oswald','Archivo Black','League Spartan','Black Ops One','Bungee','Montserrat ExtraBold','Poppins ExtraBold','Roboto Black','Franklin Gothic','Futura Bold','Arial Extra Bold','DejaVu Sans Bold','Times New Roman','Georgia','Garamond','Baskerville','Bodoni','Didot','Palatino Linotype','Book Antiqua','Merriweather','Playfair Display','Libre Baskerville','Crimson Text','Cormorant Garamond','Lora','PT Serif','Pacifico','Dancing Script','Great Vibes','Allura','Sacramento','Satisfy','Lobster','Kaushan Script','Alex Brush','Yellowtail','Cookie','Courgette','Caveat','Kalam','Patrick Hand','Cinzel','Abril Fatface','Alfa Slab One','Special Elite','Permanent Marker','Monoton','Righteous','Comfortaa','Audiowide','Orbitron','Exo 2','Chakra Petch','Teko','Russo One','Bebas Neue Pro','Courier New','Consolas','Monaco','Menlo','Source Code Pro','Roboto Mono','IBM Plex Mono','Fira Code','JetBrains Mono','Space Mono','Quicksand','Josefin Sans','Comfortaa Bold','Amatic SC','Barlow','Barlow Condensed','Titillium Web','Cabin','Work Sans','Manrope'
+const baseStyleNames = <String>[
+  'Bold', 'Italic', 'Bold Italic', 'Script', 'Bold Script',
+  'Fraktur', 'Double-Struck', 'Sans Serif', 'Sans Serif Bold', 'Monospace'
+];
+const effectNames = <String>[
+  'Plain', 'Underline', 'Double Underline', 'Strikethrough', 'Overline',
+  'Dotted', 'Diaeresis', 'Ring Accent', 'Parenthesized', 'Bracketed'
 ];
 class FontStyle {
   final int index;
   final String name;
-  const FontStyle(this.index,this.name);
-  int get unicodeStyle => index % 16;
-  String get category => index < 35 ? 'Bold & Sans' : index < 50 ? 'Serif' : index < 65 ? 'Script' : index < 80 ? 'Display' : index < 90 ? 'Monospace' : 'Modern';
+  const FontStyle(this.index, this.name);
+  int get unicodeStyle => index;
+  int get family => index ~/ 10;
+  String get category {
+    if (family == 0 || family == 7) return 'Bold & Sans';
+    if (family == 5 || family == 6) return 'Serif';
+    if (family == 3 || family == 4) return 'Script';
+    if (family == 8) return 'Display';
+    if (family == 9) return 'Monospace';
+    return 'Modern';
+  }
 }
-final fontStyles = List.generate(100,(i)=>FontStyle(i,fontNames[i]));
+final fontStyles = List.generate(
+  100,
+  (i) => FontStyle(i, '${baseStyleNames[i ~/ 10]} ${effectNames[i % 10]}'),
+);
 const ink=Color(0xFF10152B), muted=Color(0xFF77809A), violet=Color(0xFF6757E8), canvas=Color(0xFFF5F6FB);
 
 class FontStudioApp extends StatelessWidget {
@@ -81,7 +97,7 @@ class _EditorPageState extends State<EditorPage> {
  ])));
 }
 
-String transformText(String input,int style) {
+String transformText(String input, int style) {
  final maps=< _Alphabet >[
   _Alphabet(0x1D400,0x1D41A,0x1D7CE),
   _Alphabet(0x1D434,0x1D44E,null,exceptions:{0x1D455:0x210E}),
@@ -90,18 +106,43 @@ String transformText(String input,int style) {
   _Alphabet(0x1D4D0,0x1D4EA,null),
   _Alphabet(0x1D504,0x1D51E,null,exceptions:{0x1D506:0x212D,0x1D50B:0x210C,0x1D50C:0x2111,0x1D515:0x211C,0x1D51D:0x2128}),
   _Alphabet(0x1D538,0x1D552,null,exceptions:{0x1D53A:0x2102,0x1D53F:0x210D,0x1D545:0x2115,0x1D547:0x2119,0x1D548:0x211A,0x1D549:0x211D,0x1D551:0x2124}),
-  _Alphabet(0x1D56C,0x1D586,null),_Alphabet(0x1D5A0,0x1D5BA,null),_Alphabet(0x1D5D4,0x1D5EE,0x1D7E2),
-  _Alphabet(0x1D608,0x1D622,null),_Alphabet(0x1D63C,0x1D656,null),_Alphabet(0x1D670,0x1D68A,0x1D7F6),
-  _Alphabet(0x24B6,0x24D0,null,digitMode:1),_Alphabet(0xFF21,0xFF41,0xFF10),_Alphabet(0x1D5D4,0x1D5EE,0x1D7E2)
+  _Alphabet(0x1D5A0,0x1D5BA,null),
+  _Alphabet(0x1D5D4,0x1D5EE,0x1D7E2),
+  _Alphabet(0x1D670,0x1D68A,0x1D7F6),
  ];
- final a=maps[style%maps.length];
- return String.fromCharCodes(input.runes.map((r){
-  if(a.exceptions.containsKey(r))return a.exceptions[r]!;
-  if(r>=65&&r<=90)return a.upper+r-65;
-  if(r>=97&&r<=122)return a.lower+r-97;
-  if(r>=48&&r<=57&&a.digits!=null){if(a.digitMode==1)return r==48?0x24EA:0x2460+r-49;return a.digits!+r-48;}
-  return r;
- }));
+ const family = (style ~/ 10).clamp(0, 9);
+ final effect = style % 10;
+ final a = maps[family];
+ const marks = <int>[0,0x0332,0x0333,0x0336,0x0305,0x0307,0x0308,0x030A,0,0];
+ final out = StringBuffer();
+ for (final r in input.runes) {
+  if (r == 32 || r == 10 || r == 9) { out.writeCharCode(r); continue; }
+  int mapped = r;
+  if (a.exceptions.containsKey(r)) {
+   mapped = a.exceptions[r]!;
+  } else if (r >= 65 && r <= 90) {
+   mapped = a.upper + r - 65;
+  } else if (r >= 97 && r <= 122) {
+   mapped = a.lower + r - 97;
+  } else if (r >= 48 && r <= 57 && a.digits != null) {
+   mapped = a.digits! + r - 48;
+  }
+  if (effect == 8) {
+   out.write('(');
+   out.writeCharCode(mapped);
+   out.write(')');
+  } else if (effect == 9) {
+   out.write('[');
+   out.writeCharCode(mapped);
+   out.write(']');
+  } else {
+   out.writeCharCode(mapped);
+   if (marks[effect] != 0 && mapped != r || marks[effect] != 0 && (r >= 32 && r != 127)) {
+    if (r >= 32 && r != 127) out.writeCharCode(marks[effect]);
+   }
+  }
+ }
+ return out.toString();
 }
 class _Alphabet {
  final int upper,lower;
