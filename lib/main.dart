@@ -110,7 +110,7 @@ String transformText(String input, int style) {
   _Alphabet(0x1D5D4,0x1D5EE,0x1D7E2),
   _Alphabet(0x1D670,0x1D68A,0x1D7F6),
  ];
- const family = (style ~/ 10).clamp(0, 9);
+ final family = (style ~/ 10).clamp(0, 9).toInt();
  final effect = style % 10;
  final a = maps[family];
  const marks = <int>[0,0x0332,0x0333,0x0336,0x0305,0x0307,0x0308,0x030A,0,0];
